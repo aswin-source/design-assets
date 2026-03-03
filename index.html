@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Baby Sentinel — Sidebar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --surface-sunken: #fafafa;
+      --surface-accent: #e5e5e5;
+      --border-default: #e5e5e5;
+      --border-muted: #f5f5f5;
+      --fg-default: #171717;
+      --fg-subtle: #525252;
+      --fg-muted: #737373;
+      --fg-placeholder: #a3a3a3;
+      --radius-lg: 8px;
+      --radius-md: 6px;
+      --hover-bg: rgba(0, 0, 0, 0.045);
+      --pressed-opacity: 0.75;
+      --font: 'Funnel Sans', system-ui, sans-serif;
+    }
+
+    html, body { height: 100%; font-family: var(--font); background: #f0f0f0; }
+    body { display: flex; align-items: stretch; min-height: 100vh; }
+
+    /* ─── SIDEBAR ────────────────────────────────────── */
+    .sidebar {
+      width: 256px; height: 100vh; position: sticky; top: 0;
+      background: var(--surface-sunken);
+      border-right: 1px solid var(--border-default);
+      display: flex; flex-direction: column; flex-shrink: 0;
+      user-select: none;
+    }
+
+    /* ─── HEADER ─────────────────────────────────────── */
+    .sidebar-header {
+      flex-shrink: 0;
+      border-bottom: 1px solid var(--border-default);
+      padding: 8px 8px 8px 16px;
+      display: flex; align-items: center; gap: 4px;
+    }
+
+    .logo-mark {
+      width: 24px; height: 24px; flex-shrink: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: 2px; padding: 2px;
+    }
+    .logo-mark span { background: var(--fg-default); border-radius: 1px; display: block; }
+
+    .workspace-label {
+      flex: 1; padding: 8px 12px;
+      font-family: var(--font); font-size: 14px; font-weight: 400;
+      color: #525252; letter-spacing: 0.07px; line-height: 20px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    [data-theme="dark"] .workspace-label { color: #a3a3a3; }
+
+    /* ─── NAV ────────────────────────────────────────── */
+    .sidebar-nav { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 0 8px; scrollbar-width: none; }
+    .sidebar-nav::-webkit-scrollbar { display: none; }
+
+    .nav-section { padding-top: 8px; }
+    .nav-section + .nav-section { padding-top: 12px; }
+
+    .nav-heading {
+      padding: 8px; font-size: 12px; font-weight: 400;
+      color: #737373; letter-spacing: 0.07px;
+      line-height: 20px;
+    }
+
+    /* ─── NAV ITEM ───────────────────────────────────── */
+    .nav-item {
+      display: flex; align-items: center; gap: 8px; padding: 8px;
+      cursor: pointer;
+      color: var(--fg-subtle); font-size: 14px; font-weight: 400;
+      letter-spacing: 0.07px; line-height: 20px;
+      background: transparent;
+      width: 100%; text-align: left; font-family: var(--font);
+      transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+      position: relative; outline: none;
+      animation: slide-in 0.3s ease both;
+      /* squircle clip-path applied via JS; border-radius as fallback */
+      border: none; border-radius: 10px;
+    }
+    .nav-item:hover  { background: var(--hover-bg); box-shadow: inset 0 0 0 1px var(--border-muted); color: var(--fg-default); }
+    .nav-item:active { transform: scale(0.99); opacity: var(--pressed-opacity); }
+    .nav-item.active { background: rgba(0,0,0,0.06); color: var(--fg-default); font-weight: 400; }
+
+    /* ─── FIGMA ICON ─────────────────────────────────── */
+    .item-icon {
+      width: 16px; height: 16px;
+      flex-shrink: 0; position: relative; overflow: hidden;
+      transition: opacity 0.15s ease;
+    }
+    /* Each icon layer: absolutely placed image fills its bounding div */
+    .icon-layer {
+      position: absolute;
+    }
+    .icon-layer img {
+      position: absolute; display: block;
+      max-width: none; width: 100%; height: 100%;
+      pointer-events: none; user-select: none;
+    }
+
+    .item-label { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .item-chevron {
+      width: 16px; height: 16px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; color: var(--fg-placeholder);
+      transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1), color 0.15s ease;
+    }
+    .item-chevron.invisible { visibility: hidden; }
+    .nav-item:hover .item-chevron { color: var(--fg-muted); }
+    .nav-item.open  .item-chevron { transform: rotate(180deg); }
+
+    /* ─── SUBMENU ─────────────────────────────────────── */
+    .submenu-wrap { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
+    .submenu-wrap.open { grid-template-rows: 1fr; }
+    .submenu-inner  { overflow: hidden; }
+    .submenu-content { padding-left: 16px; }
+    .submenu-rail { border-left: 1px solid var(--border-default); padding-left: 8px; }
+    .submenu-rail .nav-item { font-size: 13px; color: var(--fg-muted); padding: 7px 8px; }
+    .submenu-rail .nav-item:hover  { color: var(--fg-default); }
+    .submenu-rail .nav-item.active { color: var(--fg-default); }
+
+    /* ─── FOOTER ─────────────────────────────────────── */
+    .sidebar-footer-wrap { position: relative; flex-shrink: 0; }
+    .sidebar-footer {
+      border-top: 1px solid var(--border-default);
+      padding: 16px 8px 24px; display: flex; flex-direction: column;
+    }
+
+    /* ─── ACCOUNT MODAL ──────────────────────────────── */
+    .account-modal {
+      position: absolute; bottom: calc(100% + 4px); left: 8px; right: 8px;
+      background: #fafafa; border: 1px solid #e5e5e5; border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.08); padding: 4px;
+      z-index: 200; transform-origin: bottom center;
+      opacity: 0; transform: scale(0.96) translateY(8px); pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .account-modal.open { opacity: 1; transform: scale(1) translateY(0); pointer-events: auto; }
+    .modal-profile { padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+    .modal-avatar { width: 48px; height: 48px; border-radius: 50%; overflow: hidden; flex-shrink: 0; }
+    .modal-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .modal-user-name { font-size: 14px; color: #525252; line-height: 20px; letter-spacing: 0.07px; }
+    .modal-user-email { font-size: 14px; color: #737373; line-height: 20px; letter-spacing: 0.07px; }
+    .modal-sep { height: 9px; display: flex; align-items: center; }
+    .modal-sep-line { flex: 1; height: 1px; background: #e5e5e5; }
+    .modal-item {
+      display: flex; align-items: center; gap: 8px; padding: 8px;
+      border-radius: 8px; cursor: pointer; width: 100%; text-align: left;
+      font-family: var(--font); font-size: 14px; font-weight: 400;
+      color: #525252; letter-spacing: 0.07px; line-height: 20px;
+      background: transparent; border: none;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .modal-item:hover { background: var(--hover-bg); color: var(--fg-default); }
+    .modal-item.logout:hover { color: #dc2626; background: rgba(220,38,38,0.06); }
+    .modal-item-icon {
+      width: 16px; height: 16px; flex-shrink: 0;
+      position: relative; overflow: hidden;
+      display: flex; align-items: center; justify-content: center; color: #525252;
+    }
+    .modal-item-label { flex: 1; white-space: nowrap; }
+    .modal-item-chevron { width: 16px; height: 16px; flex-shrink: 0; position: relative; overflow: hidden; }
+    .modal-section-heading {
+      padding: 8px; font-size: 14px; font-weight: 400;
+      color: #737373; letter-spacing: 0.07px; line-height: 20px;
+    }
+    .modal-toggle { padding: 0 8px 8px; }
+    .modal-toggle-track { display: flex; align-items: center; gap: 1px; background: #f5f5f5; border-radius: 8px; }
+    .modal-toggle-opt {
+      flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 6px; border-radius: 8px; border: none; cursor: pointer;
+      background: transparent; font-family: var(--font);
+      font-size: 12px; font-weight: 400; color: #525252; letter-spacing: 0.18px;
+      transition: background 0.15s ease;
+    }
+    .modal-toggle-opt.active { background: rgba(128,128,128,0.1); }
+    .modal-toggle-opt:hover:not(.active) { background: rgba(0,0,0,0.04); }
+    .modal-appearance-track {
+      display: flex; align-items: center; gap: 1px;
+      background: #f5f5f5; border-radius: 8px; padding: 1px;
+    }
+    .modal-appearance-opt {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+      background: transparent; color: #525252; transition: background 0.15s ease;
+    }
+    .modal-appearance-opt.active { background: rgba(128,128,128,0.1); }
+    .modal-appearance-opt:hover:not(.active) { background: rgba(0,0,0,0.04); }
+
+    /* ─── SIDEBAR HEADER ────────────────────────────── */
+    .sidebar-header { position: relative; }
+
+    /* ─── RIPPLE ─────────────────────────────────────── */
+    .ripple {
+      position: absolute; border-radius: 50%;
+      width: 4px; height: 4px;
+      background: rgba(0,0,0,0.08); transform: scale(0);
+      animation: ripple-out 0.4s ease-out forwards; pointer-events: none;
+    }
+    @keyframes ripple-out { to { transform: scale(60); opacity: 0; } }
+
+    /* ─── ENTRY ANIMATION ────────────────────────────── */
+    @keyframes slide-in {
+      from { opacity: 0; transform: translateX(-6px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .nav-section:nth-child(1) .nav-item:nth-child(1) { animation-delay: 0.04s; }
+    .nav-section:nth-child(1) .nav-item:nth-child(2) { animation-delay: 0.08s; }
+    .nav-section:nth-child(2) .nav-item:nth-child(2) { animation-delay: 0.12s; }
+    .nav-section:nth-child(2) .nav-item:nth-child(3) { animation-delay: 0.16s; }
+    .nav-section:nth-child(2) .nav-item:nth-child(4) { animation-delay: 0.20s; }
+    .nav-section:nth-child(2) .nav-item:nth-child(5) { animation-delay: 0.24s; }
+    .nav-section:nth-child(3) .nav-item:nth-child(2) { animation-delay: 0.28s; }
+    .nav-section:nth-child(3) .nav-item:nth-child(3) { animation-delay: 0.32s; }
+    .nav-section:nth-child(3) .nav-item:nth-child(4) { animation-delay: 0.36s; }
+    .nav-section:nth-child(3) .nav-item:nth-child(5) { animation-delay: 0.40s; }
+    .sidebar-footer .nav-item:nth-child(1)            { animation-delay: 0.44s; }
+    .sidebar-footer .nav-item:nth-child(2)            { animation-delay: 0.48s; }
+
+    /* ─── DARK THEME ────────────────────────────────────── */
+    :root[data-theme="dark"] {
+      --surface-sunken:  #0a0a0a;
+      --border-default:  #262626;
+      --border-muted:    #1f1f1f;
+      --fg-default:      #f5f5f5;
+      --fg-subtle:       #a3a3a3;
+      --fg-muted:        #525252;
+      --fg-placeholder:  #3a3a3a;
+      --hover-bg:        rgba(255,255,255,0.06);
+      --pressed-opacity: 0.6;
+    }
+    [data-theme="dark"] body  { background: #0a0a0a; }
+    [data-theme="dark"] .main { background: #111; }
+
+    /* Raster icon inversion: dark strokes on transparent bg → white */
+    [data-theme="dark"] .icon-layer img { filter: invert(1); }
+
+    /* Sidebar border rail */
+    [data-theme="dark"] .submenu-rail { border-left-color: var(--border-default); }
+
+    /* Account modal */
+    [data-theme="dark"] .account-modal {
+      background: #141414;
+      border-color: #262626;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    }
+    [data-theme="dark"] .modal-item            { color: #a3a3a3; }
+    [data-theme="dark"] .modal-item:hover      { color: #f5f5f5; background: rgba(255,255,255,0.06); }
+    [data-theme="dark"] .modal-item.logout:hover { color: #f87171; background: rgba(248,113,113,0.08); }
+    [data-theme="dark"] .modal-item-icon       { color: #a3a3a3; }
+    [data-theme="dark"] .modal-user-name       { color: #a3a3a3; }
+    [data-theme="dark"] .modal-user-email      { color: #525252; }
+    [data-theme="dark"] .modal-sep-line        { background: #262626; }
+    [data-theme="dark"] .modal-section-heading { color: #525252; }
+    [data-theme="dark"] .modal-toggle-track    { background: #1a1a1a; }
+    [data-theme="dark"] .modal-appearance-track { background: #1a1a1a; }
+    [data-theme="dark"] .modal-toggle-opt      { color: #a3a3a3; }
+    [data-theme="dark"] .modal-appearance-opt  { color: #a3a3a3; }
+    [data-theme="dark"] .modal-toggle-opt.active,
+    [data-theme="dark"] .modal-appearance-opt.active { background: rgba(255,255,255,0.1); }
+    [data-theme="dark"] .modal-toggle-opt:hover:not(.active),
+    [data-theme="dark"] .modal-appearance-opt:hover:not(.active) { background: rgba(255,255,255,0.04); }
+    /* Invert raster icons inside modal too */
+    [data-theme="dark"] .modal-item-chevron .icon-layer img { filter: invert(1); }
+
+
+    /* ─── MAIN / WELCOME SCREEN ─────────────────────── */
+    .main {
+      flex: 1; background: #fff; overflow-y: auto;
+      display: flex; flex-direction: column; align-items: center;
+      font-family: var(--font);
+    }
+    [data-theme="dark"] .main { background: #111; }
+
+    .welcome-inner {
+      width: 100%; max-width: 752px;
+      padding: 70px 24px 48px;
+      display: flex; flex-direction: column; gap: 48px;
+      align-items: center;
+    }
+
+    /* ── Top cluster ── */
+    .welcome-top {
+      width: 100%; display: flex; flex-direction: column;
+      gap: 28px; align-items: center;
+    }
+
+    .welcome-logo-svg { color: #18C367; display: block; }
+
+    .welcome-heading {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 8px; text-align: center;
+    }
+    .welcome-workspace-name {
+      font-size: 20px; font-weight: 400; color: #7d7a7a;
+      letter-spacing: -0.4px; line-height: 1.3;
+    }
+    [data-theme="dark"] .welcome-workspace-name { color: #6b6b6b; }
+    .welcome-title {
+      font-size: 30px; font-weight: 600; color: #090a0c;
+      letter-spacing: -1.2px; line-height: 1.2;
+    }
+    [data-theme="dark"] .welcome-title { color: #f0f0f0; }
+
+    /* ── Chat form ── */
+    .welcome-form {
+      width: 100%;
+      background: var(--surface-sunken);
+      border: 1px solid #f5f5f5;
+      border-radius: 16px;
+      display: flex; flex-direction: column; gap: 8px;
+      overflow: hidden; padding: 1px;
+    }
+    [data-theme="dark"] .welcome-form {
+      background: #1a1a1a; border-color: #2a2a2a;
+    }
+
+    .welcome-textarea {
+      width: 100%; min-height: 56px; max-height: 200px;
+      resize: none; border: none; outline: none;
+      background: transparent; font-family: var(--font);
+      font-size: 18px; font-weight: 400; color: #676b73;
+      letter-spacing: -0.145px; line-height: 1.5;
+      padding: 16px 24px; overflow-y: auto;
+    }
+    [data-theme="dark"] .welcome-textarea { color: #888e99; }
+    .welcome-textarea::placeholder { color: #676b73; }
+    [data-theme="dark"] .welcome-textarea::placeholder { color: #888e99; }
+
+    .welcome-form-bar {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+    }
+
+    .welcome-form-left {
+      display: flex; align-items: center; gap: 12px;
+    }
+
+    .active-pill {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(24, 195, 103, 0.12);
+      border-radius: 99px; padding: 4px 12px 5px;
+      font-size: 12px; font-weight: 500; color: #15914e;
+      letter-spacing: -0.145px; white-space: nowrap;
+    }
+    .active-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: #15914e; flex-shrink: 0;
+    }
+
+    .form-vdivider {
+      width: 1px; height: 20px; background: #dadde3; flex-shrink: 0;
+    }
+    [data-theme="dark"] .form-vdivider { background: #333; }
+
+    .dr-toggle {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 12px; font-weight: 500; color: #676b73;
+      letter-spacing: -0.145px; white-space: nowrap;
+    }
+    .dr-switch {
+      width: 36px; height: 20px; border-radius: 99px;
+      background: #d1d5dc; display: flex; align-items: center;
+      padding: 2px; flex-shrink: 0; cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .dr-switch.on { background: #25a244; }
+    .dr-thumb {
+      width: 16px; height: 16px; border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3), 0 4px 6px -4px rgba(0,0,0,0.3);
+      transition: transform 0.2s ease; flex-shrink: 0;
+    }
+    .dr-switch.on .dr-thumb { transform: translateX(16px); }
+
+    .welcome-submit {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: #000; border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: opacity 0.15s ease;
+    }
+    .welcome-submit:hover { opacity: 0.8; }
+    .welcome-submit:active { opacity: 0.65; }
+    [data-theme="dark"] .welcome-submit { background: #f0f0f0; }
+    [data-theme="dark"] .welcome-submit svg path { stroke: #111; }
+
+    /* ── Bottom suggestions ── */
+    .welcome-bottom {
+      width: 100%; display: flex; flex-direction: column; gap: 24px;
+    }
+
+    .suggestions-label {
+      text-align: center; font-size: 18px; font-weight: 400;
+      color: #676b73; letter-spacing: -0.145px; line-height: 1.5;
+      padding: 0 32px;
+    }
+    [data-theme="dark"] .suggestions-label { color: #666; }
+
+    .suggestions-grid {
+      display: flex; gap: 14px; align-items: stretch;
+      padding: 0 18px; justify-content: center;
+    }
+
+    .suggestion-card {
+      flex: 1; max-width: 250px; min-height: 150px; height: 150px;
+      background: #f5f5f5; border: none; border-radius: 12px;
+      padding: 16px; cursor: pointer; font-family: var(--font);
+      display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
+      text-align: left; transition: background 0.15s ease;
+      position: relative;
+    }
+    .suggestion-card:hover { background: #ebebeb; }
+    .suggestion-card:active { background: #e0e0e0; }
+    [data-theme="dark"] .suggestion-card { background: #1e1e1e; }
+    [data-theme="dark"] .suggestion-card:hover { background: #252525; }
+
+    .card-sparkle {
+      font-size: 15px; color: #353639; line-height: 1; flex-shrink: 0;
+    }
+    [data-theme="dark"] .card-sparkle { color: #aaa; }
+
+    .card-text {
+      flex: 1; font-size: 15px; font-weight: 400; color: #353639;
+      letter-spacing: -0.145px; line-height: 1.45;
+    }
+    [data-theme="dark"] .card-text { color: #aaa; }
+
+    .card-arrow {
+      align-self: flex-end; width: 16px; height: 16px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* ─── RESPONSIVE: ICON-ONLY SIDEBAR ─────────────── */
+    @media (max-width: 768px) {
+      .sidebar {
+        width: 56px;
+      }
+      .sidebar-header {
+        padding: 10px;
+        justify-content: center;
+      }
+      .workspace-label { display: none; }
+
+      /* Nav: center icons, hide labels + headings */
+      .item-label,
+      .item-chevron,
+      .nav-heading { display: none; }
+
+      .nav-item {
+        justify-content: center;
+        padding: 10px 0;
+        border-radius: 8px;
+      }
+      .item-icon { width: 18px; height: 18px; }
+
+      /* Hide submenus entirely on narrow screens */
+      .submenu-wrap { display: none !important; }
+
+      /* Footer: center icons */
+      .sidebar-footer { padding: 12px 8px 20px; }
+
+      /* Account modal: anchor to sidebar edge */
+      .account-modal { left: 4px; right: auto; width: 220px; }
+
+      /* Welcome screen: tighter top padding */
+      .welcome-inner { padding-top: 40px; gap: 32px; }
+
+      /* Suggestion cards: vertical stack */
+      .suggestions-grid {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 0 0;
+      }
+      .suggestion-card {
+        max-width: 100%;
+        height: auto; min-height: 100px;
+      }
+
+      /* Form bar: allow wrapping on very small screens */
+      .welcome-form-bar { flex-wrap: wrap; gap: 10px; }
+    }
+
+    /* Tooltip for icon-only sidebar items */
+    @media (max-width: 768px) {
+      .nav-item { position: relative; }
+      .nav-item::after {
+        content: attr(data-tooltip);
+        position: absolute; left: calc(100% + 8px); top: 50%;
+        transform: translateY(-50%);
+        background: #171717; color: #fff;
+        font-size: 12px; font-weight: 400; white-space: nowrap;
+        padding: 4px 8px; border-radius: 6px;
+        pointer-events: none; opacity: 0;
+        transition: opacity 0.15s ease;
+        z-index: 400;
+      }
+      .nav-item:hover::after { opacity: 1; }
+      [data-theme="dark"] .nav-item::after { background: #f5f5f5; color: #171717; }
+    }
+  </style>
+</head>
+<body>
+
+  <aside class="sidebar" role="navigation" aria-label="Main navigation">
+
+    <!-- Header -->
+    <div class="sidebar-header">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="flex-shrink:0;color:#18C367;">
+        <path d="M19.7902 17.4995H22.0001V21.9992H16.0005L19.7902 17.4995Z" fill="currentColor"/>
+        <path d="M13.2896 17.4995H14.9996V21.9992H9L13.2896 17.4995Z" fill="currentColor"/>
+        <path d="M6.78961 17.4995H7.99958V21.9992H2L6.78961 17.4995Z" fill="currentColor"/>
+        <path d="M19.4262 9.75537H21.9408V16.1454H15.9058L19.4262 9.75537Z" fill="currentColor"/>
+        <path d="M12.9774 9.75537H15.1962V16.1454H9.16113L12.9774 9.75537Z" fill="currentColor"/>
+        <path d="M6.02523 9.75537H8.09608V16.1454H2.06104L6.02523 9.75537Z" fill="currentColor"/>
+        <path d="M18.9489 2.00073H21.9408V8.39078H15.9058L18.9489 2.00073Z" fill="currentColor"/>
+        <path d="M11.9299 2.00073H15.1962V8.39078H9.16113L11.9299 2.00073Z" fill="currentColor"/>
+        <path d="M4.72444 2.00073H8.09608V8.39078H2.06104L4.72444 2.00073Z" fill="currentColor"/>
+      </svg>
+      <div class="workspace-label" id="workspace-name">Ecommerce - app</div>
+    </div>
+
+    <!-- Nav -->
+    <nav class="sidebar-nav">
+
+      <div class="nav-section">
+        <button class="nav-item" data-route="new-chat" data-tooltip="New chat">
+          <span class="item-icon" data-icon="new-chat"></span>
+          <span class="item-label">New chat</span>
+          <span class="item-chevron invisible"><i data-lucide="chevron-down" style="width:13px;height:13px;"></i></span>
+        </button>
+        <button class="nav-item" data-route="all-chats" data-tooltip="All chats">
+          <span class="item-icon" data-icon="all-chats"></span>
+          <span class="item-label">All chats</span>
+          <span class="item-chevron invisible"><i data-lucide="chevron-down" style="width:13px;height:13px;"></i></span>
+        </button>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-heading" aria-hidden="true">Analytics</div>
+
+        <button class="nav-item" data-route="canvas" data-tooltip="Canvas">
+          <span class="item-icon" data-icon="canvas"></span>
+          <span class="item-label">Canvas</span>
+          <span class="item-chevron invisible"><i data-lucide="chevron-down" style="width:13px;height:13px;"></i></span>
+        </button>
+        <button class="nav-item" data-route="metrics" data-tooltip="Metrics">
+          <span class="item-icon" data-icon="metrics"></span>
+          <span class="item-label">Metrics</span>
+          <span class="item-chevron invisible"><i data-lucide="chevron-down" style="width:13px;height:13px;"></i></span>
+        </button>
+        <button class="nav-item" data-route="data" data-tooltip="Data">
+          <span class="item-icon" data-icon="data"></span>
+          <span class="item-label">Data</span>
+          <span class="item-chevron invisible"><i data-lucide="chevron-down" style="width:13px;height:13px;"></i></span>
+        </button>
+
+        <!-- Automations — expandable -->
+        <button class="nav-item open" id="automations-trigger" aria-expanded="true" aria-controls="automations-submenu" data-route="automations" data-tooltip="Automations">
+          <span class="item-icon" data-icon="automations"></span>
+          <span class="item-label">Automations</span>
+          <span class="item-chevron"><i data-lucide="chevron-down" style="width:13px;height:13px;stroke-width:2;"></i></span>
+        </button>
+        <div class="submenu-wrap open" id="automations-submenu" role="group" aria-label="Automations sub-menu">
+          <div class="submenu-inner">
+            <div class="submenu-content">
+              <div class="submenu-rail">
+                <button class="nav-item" data-route="playbooks">
+                  <span class="item-icon" data-icon="playbook"></span>
+                  <span class="item-label">Playbooks</span>
+                </button>
+                <button class="nav-item" data-route="scouts">
+                  <span class="item-icon" data-icon="scouts"></span>
+                  <span class="item-label">Scouts</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-heading" aria-hidden="true">Actions</div>
+
+        <button class="nav-item" data-route="user-segments" data-tooltip="User Segments">
+          <span class="item-icon" data-icon="user-segments"></span>
+          <span class="item-label">User Segments</span>
+          <span class="item-chevron invisible"><i data-lucide="chevron-down" style="width:13px;height:13px;"></i></span>
+        </button>
+        <button class="nav-item" data-route="forecasting" data-tooltip="Revenue Forecasting">
+          <span class="item-icon" data-icon="forecasting"></span>
+          <span class="item-label">Revenue Forecasting</span>
+          <span class="item-chevron invisible"><i data-lucide="chevron-down" style="width:13px;height:13px;"></i></span>
+        </button>
+        <button class="nav-item" data-route="monetisation" data-tooltip="Monetisation">
+          <span class="item-icon" data-icon="monetisation"></span>
+          <span class="item-label">Monetisation</span>
+          <span class="item-chevron invisible"><i data-lucide="chevron-down" style="width:13px;height:13px;"></i></span>
+        </button>
+        <button class="nav-item" data-route="credit" data-tooltip="Credit">
+          <span class="item-icon" data-icon="credit"></span>
+          <span class="item-label">Credit</span>
+          <span class="item-chevron invisible"><i data-lucide="chevron-down" style="width:13px;height:13px;"></i></span>
+        </button>
+      </div>
+
+    </nav>
+
+    <!-- Footer Wrap (relative anchor for modal) -->
+    <div class="sidebar-footer-wrap">
+
+      <!-- Account Modal -->
+      <div class="account-modal" id="account-modal" role="dialog" aria-label="Account settings">
+        <div class="modal-profile">
+          <div class="modal-avatar">
+            <img src="https://www.figma.com/api/mcp/asset/d86fde30-80b0-4739-940f-fc2dc1d4faa5" alt="Admin" />
+          </div>
+          <div>
+            <div class="modal-user-name">Admin</div>
+            <div class="modal-user-email">admin@company.com</div>
+          </div>
+        </div>
+        <div class="modal-sep"><div class="modal-sep-line"></div></div>
+        <button class="modal-item">
+          <span class="modal-item-icon"><i data-lucide="info" style="width:16px;height:16px;stroke-width:1.8;"></i></span>
+          <span class="modal-item-label">About</span>
+          <span class="modal-item-chevron" data-icon="modal-chevron"></span>
+        </button>
+        <button class="modal-item">
+          <span class="modal-item-icon"><i data-lucide="receipt" style="width:16px;height:16px;stroke-width:1.8;"></i></span>
+          <span class="modal-item-label">Billing</span>
+          <span class="modal-item-chevron" data-icon="modal-chevron"></span>
+        </button>
+        <button class="modal-item">
+          <span class="modal-item-icon" data-icon="modal-gauge"></span>
+          <span class="modal-item-label">Usage</span>
+          <span class="modal-item-chevron" data-icon="modal-chevron"></span>
+        </button>
+        <button class="modal-item">
+          <span class="modal-item-icon"><i data-lucide="bell" style="width:16px;height:16px;stroke-width:1.8;"></i></span>
+          <span class="modal-item-label">Notifications</span>
+          <span class="modal-item-chevron" data-icon="modal-chevron"></span>
+        </button>
+        <button class="modal-item">
+          <span class="modal-item-icon" data-icon="modal-help"></span>
+          <span class="modal-item-label">Help &amp; Support</span>
+          <span class="modal-item-chevron" data-icon="modal-chevron"></span>
+        </button>
+        <div class="modal-sep"><div class="modal-sep-line"></div></div>
+        <div class="modal-section-heading">Model</div>
+        <div class="modal-toggle">
+          <div class="modal-toggle-track">
+            <button class="modal-toggle-opt active" data-model="quick">
+              <i data-lucide="chevron-right" style="width:14px;height:14px;stroke-width:2.2;"></i>Quick
+            </button>
+            <button class="modal-toggle-opt" data-model="lightning">
+              <i data-lucide="chevrons-right" style="width:14px;height:14px;stroke-width:2.2;"></i>Lightning
+            </button>
+          </div>
+        </div>
+        <div class="modal-section-heading">Appearance</div>
+        <div class="modal-toggle">
+          <div class="modal-appearance-track">
+            <button class="modal-appearance-opt active" data-appearance="system" title="System">
+              <i data-lucide="contrast" style="width:14px;height:14px;stroke-width:1.8;"></i>
+            </button>
+            <button class="modal-appearance-opt" data-appearance="light" title="Light">
+              <i data-lucide="sun" style="width:14px;height:14px;stroke-width:1.8;"></i>
+            </button>
+            <button class="modal-appearance-opt" data-appearance="dark" title="Dark">
+              <i data-lucide="moon" style="width:14px;height:14px;stroke-width:1.8;"></i>
+            </button>
+          </div>
+        </div>
+        <div class="modal-sep"><div class="modal-sep-line"></div></div>
+        <button class="modal-item logout">
+          <span class="modal-item-icon"><i data-lucide="log-out" style="width:16px;height:16px;stroke-width:1.8;"></i></span>
+          <span class="modal-item-label">Logout</span>
+        </button>
+      </div>
+
+      <!-- Footer -->
+      <div class="sidebar-footer">
+        <button class="nav-item" data-route="settings" data-tooltip="Settings">
+          <span class="item-icon" data-icon="settings"></span>
+          <span class="item-label">Settings</span>
+        </button>
+        <button class="nav-item" id="account-btn" data-route="account" data-tooltip="Account">
+          <span class="item-icon" data-icon="account"></span>
+          <span class="item-label">Account</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+
+  <main class="main" role="main">
+    <div class="welcome-inner">
+
+      <!-- ── Top cluster ── -->
+      <div class="welcome-top">
+
+        <!-- Logo -->
+        <svg class="welcome-logo-svg" width="46" height="46" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M19.7902 17.4995H22.0001V21.9992H16.0005L19.7902 17.4995Z"/>
+          <path d="M13.2896 17.4995H14.9996V21.9992H9L13.2896 17.4995Z"/>
+          <path d="M6.78961 17.4995H7.99958V21.9992H2L6.78961 17.4995Z"/>
+          <path d="M19.4262 9.75537H21.9408V16.1454H15.9058L19.4262 9.75537Z"/>
+          <path d="M12.9774 9.75537H15.1962V16.1454H9.16113L12.9774 9.75537Z"/>
+          <path d="M6.02523 9.75537H8.09608V16.1454H2.06104L6.02523 9.75537Z"/>
+          <path d="M18.9489 2.00073H21.9408V8.39078H15.9058L18.9489 2.00073Z"/>
+          <path d="M11.9299 2.00073H15.1962V8.39078H9.16113L11.9299 2.00073Z"/>
+          <path d="M4.72444 2.00073H8.09608V8.39078H2.06104L4.72444 2.00073Z"/>
+        </svg>
+
+        <!-- Heading -->
+        <div class="welcome-heading">
+          <span class="welcome-workspace-name" id="welcome-workspace-name">Ecommerce - app</span>
+          <span class="welcome-title">Welcome back</span>
+        </div>
+
+        <!-- Chat form -->
+        <form class="welcome-form" onsubmit="return false;">
+          <textarea
+            class="welcome-textarea"
+            placeholder="What do you want to know?"
+            aria-label="Ask a question"
+            rows="2"
+          ></textarea>
+          <div class="welcome-form-bar">
+            <div class="welcome-form-left">
+              <!-- Active pill -->
+              <div class="active-pill">
+                <span class="active-dot"></span>
+                Active
+              </div>
+              <div class="form-vdivider"></div>
+              <!-- Deep Research toggle -->
+              <div class="dr-toggle">
+                <div class="dr-switch" id="dr-switch" role="switch" aria-checked="false" tabindex="0" aria-label="Deep Research">
+                  <div class="dr-thumb"></div>
+                </div>
+                <span>Deep Research</span>
+              </div>
+            </div>
+            <!-- Submit -->
+            <button class="welcome-submit" type="submit" aria-label="Send">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path d="M8 12.5V3.5M8 3.5L4 7.5M8 3.5L12 7.5" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </form>
+
+      </div><!-- /welcome-top -->
+
+      <!-- ── Suggestions ── -->
+      <div class="welcome-bottom">
+        <p class="suggestions-label">Or get started an example below:</p>
+        <div class="suggestions-grid">
+
+          <button class="suggestion-card" type="button">
+            <span class="card-sparkle">✦</span>
+            <p class="card-text">What are the key retention drivers across all titles and how can I improve them?</p>
+            <div class="card-arrow">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path d="M3.5 8H12.5M12.5 8L8.5 4M12.5 8L8.5 12" stroke="#353639" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </button>
+
+          <button class="suggestion-card" type="button">
+            <span class="card-sparkle">✦</span>
+            <p class="card-text">Build a detailed RFM x Progression segmentation and create a pricing strategy</p>
+            <div class="card-arrow">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path d="M3.5 8H12.5M12.5 8L8.5 4M12.5 8L8.5 12" stroke="#353639" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </button>
+
+          <button class="suggestion-card" type="button">
+            <span class="card-sparkle">✦</span>
+            <p class="card-text">Which campaigns drove the highest LTV users? Any changes in budget allocation?</p>
+            <div class="card-arrow">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path d="M3.5 8H12.5M12.5 8L8.5 4M12.5 8L8.5 12" stroke="#353639" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </button>
+
+        </div>
+      </div><!-- /welcome-bottom -->
+
+    </div><!-- /welcome-inner -->
+  </main>
+
+  <script>
+    // ── Figma icon asset URLs (from node 165:3077) ────────────────────────
+    //
+    // Each entry is [ cssInset, imageUrl ]
+    // cssInset maps directly to CSS `inset` shorthand (top right bottom left)
+    //
+    const ICONS = {
+      'new-chat': [
+        ['5.21%',   'https://www.figma.com/api/mcp/asset/a2a0eb5c-f424-4bf5-9723-ac63cf51cac4'],
+        ['29.17%',  'https://www.figma.com/api/mcp/asset/89857199-33ef-42ba-b31b-4a704c640d80'],
+      ],
+      'all-chats': [
+        ['7.29%',                         'https://www.figma.com/api/mcp/asset/b1610b66-8c08-452a-80e9-b55a0e6b4d28'],
+        ['25% 33.33% 37.5% 45.83%',       'https://www.figma.com/api/mcp/asset/daeb845f-2ce3-440b-9af6-01a4f03962e6'],
+      ],
+      'canvas': [
+        ['5.21% 13.54% 33.33% 13.54%',   'https://www.figma.com/api/mcp/asset/ba1c6264-a64b-4c93-b816-c8fb048e19b5'],
+        ['66.67% 16.67% 5.21% 16.67%',   'https://www.figma.com/api/mcp/asset/534955db-964b-4c8b-a09d-ffb472208abb'],
+        ['66.67% 8.33% 25% 8.33%',        'https://www.figma.com/api/mcp/asset/ec0a2dad-ab2e-46ba-b348-f2d87fd5dd8b'],
+        ['18.07% 34.38% 42.35% 34.38%',  'https://www.figma.com/api/mcp/asset/c4119c55-33f2-4cd9-8453-61ee5165f42b'],
+      ],
+      'metrics': [
+        ['12.5% 8.33%',                   'https://www.figma.com/api/mcp/asset/3b2df0d8-8f42-4cc8-bdf1-5e6952481a61'],
+        ['26.04% 13.54% 26.04% 21.87%',  'https://www.figma.com/api/mcp/asset/1e442dce-73da-4414-a1f3-cb71c126d13a'],
+      ],
+      'data': [
+        ['20.83% 16.67% 8.33% 16.67%',   'https://www.figma.com/api/mcp/asset/2d41148f-090a-4548-9246-dbdc62a27f83'],
+        ['5.21% 13.54% 63.54% 13.54%',   'https://www.figma.com/api/mcp/asset/3aa8ef98-8476-4e18-8b6d-95d20667258c'],
+        ['42.05% 59.38% 49.87% 26.04%',  'https://www.figma.com/api/mcp/asset/43131883-67d5-4527-9054-a96db7011cad'],
+        ['50% 13.54% 34.38% 13.54%',     'https://www.figma.com/api/mcp/asset/78093d53-2f94-45e4-9b1e-f5525247d956'],
+        ['71.22% 59.38% 20.7% 26.04%',   'https://www.figma.com/api/mcp/asset/0e5641a5-030e-4799-98e1-7d7e455832c3'],
+        ['20.83% 13.54% 5.21% 13.54%',   'https://www.figma.com/api/mcp/asset/04c05c7e-91e7-4b14-9b41-691833d6ddc1'],
+      ],
+      'automations': [
+        ['8.33%',                         'https://www.figma.com/api/mcp/asset/3cbeaed6-19ef-4e7d-9bec-c880a6e4305d'],
+        ['5.21%',                         'https://www.figma.com/api/mcp/asset/7f103fd3-2ff8-4e75-b64f-c0e03227bb3c'],
+        ['32.29% 30.21% 32.29% 34.37%',  'https://www.figma.com/api/mcp/asset/20d8dd18-87e1-4829-95fc-9f86453e3cab'],
+      ],
+      'playbook': [
+        ['5.21% 13.54%',                  'https://www.figma.com/api/mcp/asset/ea4270d2-c0b8-4761-a96c-d8fcea00659c'],
+        ['26.04% 34.38% 42.71% 38.54%',  'https://www.figma.com/api/mcp/asset/329873db-75f3-45f3-abbd-44aed33f2743'],
+      ],
+      'scouts': [
+        ['26.04% 23.96% 26.04% 28.13%',  'https://www.figma.com/api/mcp/asset/fe0b677d-d48d-42a1-97b1-2edd539f5645'],
+        ['10.42%',                        'https://www.figma.com/api/mcp/asset/6ff1cb7d-f775-4743-8362-c8ee8bb530eb'],
+        ['7.29%',                         'https://www.figma.com/api/mcp/asset/84e78c12-30a0-49e4-9541-933bd7279340'],
+      ],
+      'user-segments': [
+        ['28.13% 32.29% 36.46% 32.29%',  'https://www.figma.com/api/mcp/asset/dbc34a9a-4c1e-401e-a86f-83eec55156f6'],
+        ['15.62% 13.54% 48.96% 51.11%',  'https://www.figma.com/api/mcp/asset/826e60ea-2c9a-4ee1-8902-1499a2fbfe3a'],
+        ['15.62% 51.11% 48.96% 13.54%',  'https://www.figma.com/api/mcp/asset/2d491d00-b49e-455b-9bd4-c479d09ea2d0'],
+        ['44.79% 5.21% 28.12% 65.63%',   'https://www.figma.com/api/mcp/asset/2bdd3a90-f807-4e89-91e1-dc8bf5d1a362'],
+        ['57.29% 23.96% 15.62% 23.96%',  'https://www.figma.com/api/mcp/asset/e087936b-eb3d-45b9-a475-6cbc457cee5a'],
+        ['44.79% 65.63% 28.12% 5.21%',   'https://www.figma.com/api/mcp/asset/05d0db56-7664-4c95-83fe-b33469d36abc'],
+        ['18.75% 47.73% 31.25% 8.3%',    'https://www.figma.com/api/mcp/asset/10276965-930f-4f87-b5e6-6a7e7e512355'],
+        ['18.75% 8.3% 31.25% 47.73%',    'https://www.figma.com/api/mcp/asset/4dab83e8-8306-4a53-868f-798c03566b8b'],
+      ],
+      'forecasting': [
+        ['37.5% 12.5% 12.5% 12.5%',      'https://www.figma.com/api/mcp/asset/b22cbd9a-1063-4b20-9112-8032baba42b5'],
+        ['9.38% 9.38% 51.04% 9.38%',     'https://www.figma.com/api/mcp/asset/364a1586-bdfd-4c44-9e27-8edb0e06362b'],
+        ['34.38% 9.38% 9.38% 9.37%',     'https://www.figma.com/api/mcp/asset/d0ce3898-8660-4e7d-b52a-655bd20e7809'],
+      ],
+      'monetisation': [
+        ['29.17% 16.67% 8.33% 16.67%',   'https://www.figma.com/api/mcp/asset/f74bd0fd-1799-4346-a8f4-d3caf9b8cc28'],
+        ['26.04% 13.54% 5.21% 13.54%',   'https://www.figma.com/api/mcp/asset/3adb0017-8ae5-4be3-b215-1846860a963d'],
+        ['5.21% 30.21% 57.29% 30.21%',   'https://www.figma.com/api/mcp/asset/2a6af1c4-c967-4a9c-afa1-7cea38c37d57'],
+      ],
+      'credit': [
+        ['10.42%',                        'https://www.figma.com/api/mcp/asset/a8ac7670-9080-4291-b42b-d44b85aca578'],
+        ['30.21% 38.53% 30.21% 38.55%',  'https://www.figma.com/api/mcp/asset/09016f47-e135-4021-8619-9770bee67f9c'],
+        ['7.29%',                         'https://www.figma.com/api/mcp/asset/17c55367-c9c9-425b-a6a3-697bbe235cb2'],
+        ['7.28% 7.28% 65.66% 65.63%',    'https://www.figma.com/api/mcp/asset/36b8624f-dd80-4c76-9a0e-f5c436dd200d'],
+      ],
+      'settings': [
+        ['11.21% 8.33% 11.2% 8.33%',     'https://www.figma.com/api/mcp/asset/2114b795-4cec-499d-be67-aa6b7c0c6c6e'],
+        ['8.08% 5.21%',                   'https://www.figma.com/api/mcp/asset/639bea9a-99a1-4e16-8505-d04947d64783'],
+        ['32.29%',                        'https://www.figma.com/api/mcp/asset/53f94279-10ad-4fc8-90c0-f50b02bb02a2'],
+      ],
+      'account': [
+        ['29.17% 25% 8.33% 25%',          'https://www.figma.com/api/mcp/asset/66a9fbd4-4ebe-4d1f-931f-e4ff3c678736'],
+        ['26.04% 32.29% 38.54% 32.29%',  'https://www.figma.com/api/mcp/asset/dbc34a9a-4c1e-401e-a86f-83eec55156f6'],
+        ['5.21%',                         'https://www.figma.com/api/mcp/asset/bb6f70ac-96fa-4b7b-8270-32b046958627'],
+        ['55.21% 21.88% 13.54% 21.88%',  'https://www.figma.com/api/mcp/asset/24c4b42c-510d-4cce-94a8-42a851b385a5'],
+      ],
+      // Modal-specific icons
+      'modal-gauge': [
+        ['38.54% 30.21% 38.54% 46.88%', 'https://www.figma.com/api/mcp/asset/add7ebb0-65bb-4d9d-8cd4-7d24e489993a'],
+        ['13.54% 5.21% 17.71% 5.21%',   'https://www.figma.com/api/mcp/asset/eca48db0-3070-47d1-8538-c14cb0029040'],
+      ],
+      'modal-help': [
+        ['5.21%',                        'https://www.figma.com/api/mcp/asset/33b9742f-3248-4085-9df2-6bb6128c399d'],
+        ['26.02% 34.71% 42.71% 34.75%', 'https://www.figma.com/api/mcp/asset/4499adc8-11de-4544-b718-f5d5e7501b60'],
+        ['67.71% 46.83% 26.04% 46.88%', 'https://www.figma.com/api/mcp/asset/72716d79-8ec3-45ba-994f-c3832833e4e8'],
+      ],
+      'modal-chevron': [
+        ['21.88% 34.38%', 'https://www.figma.com/api/mcp/asset/4e7a311c-932d-4254-9376-0547443aa7fb'],
+      ],
+    };
+
+    // ── Squircle clip-path ────────────────────────────────────────────────
+    //
+    // Approximates the iOS superellipse by spreading the bezier tangent
+    // 1.6× the corner radius from the corner, with shallow control points.
+    // This creates the gradual "flowing" corners characteristic of squircles.
+    //
+    function squirclePath(w, h, r = 8, s = 0.6) {
+      const t  = r * (1 + s);               // tangent spread beyond radius
+      const cp = r * s * 0.6;               // shallow bezier control offset
+      const tx = Math.min(t, w * 0.499);    // clamp for small elements
+      const ty = Math.min(t, h * 0.499);
+      const cx = Math.min(cp, w * 0.499);
+      const cy = Math.min(cp, h * 0.499);
+      return [
+        `M ${tx} 0`,
+        `C ${cx} 0 0 ${cy} 0 ${ty}`,
+        `L 0 ${h - ty}`,
+        `C 0 ${h - cy} ${cx} ${h} ${tx} ${h}`,
+        `L ${w - tx} ${h}`,
+        `C ${w - cx} ${h} ${w} ${h - cy} ${w} ${h - ty}`,
+        `L ${w} ${ty}`,
+        `C ${w} ${cy} ${w - cx} 0 ${w - tx} 0`,
+        `Z`,
+      ].join(' ');
+    }
+
+    function applySquircles() {
+      document.querySelectorAll('.nav-item').forEach(el => {
+        const w = el.offsetWidth;
+        const h = el.offsetHeight;
+        if (w > 0 && h > 0) {
+          el.style.borderRadius = '0';
+          el.style.clipPath = `path('${squirclePath(w, h)}')`;
+        }
+      });
+    }
+
+    // Render icon layers into each [data-icon] element
+    function renderIcon(name) {
+      const layers = ICONS[name];
+      if (!layers) return;
+      return layers.map(([inset, src]) =>
+        `<div class="icon-layer" style="inset:${inset}"><img alt="" src="${src}"></div>`
+      ).join('');
+    }
+
+    document.querySelectorAll('[data-icon]').forEach(el => {
+      el.innerHTML = renderIcon(el.dataset.icon) || '';
+    });
+
+    // ── Lucide (chevrons only) ────────────────────────────────────────────
+    lucide.createIcons();
+
+    // ── Squircle — apply after layout is ready ────────────────────────────
+    requestAnimationFrame(() => requestAnimationFrame(applySquircles));
+
+    // ── Active state ──────────────────────────────────────────────────────
+    const routeLabel   = document.getElementById('active-route-label');
+    const allNavItems  = document.querySelectorAll('.nav-item[data-route]');
+
+    allNavItems.forEach(item => {
+      item.addEventListener('click', function () {
+        if (this.dataset.route === 'automations') return;
+        allNavItems.forEach(i => { if (i.dataset.route !== 'automations') i.classList.remove('active'); });
+        this.classList.add('active');
+        routeLabel.textContent = this.querySelector('.item-label').textContent;
+      });
+    });
+
+    // ── Automations submenu toggle ────────────────────────────────────────
+    const autoTrigger = document.getElementById('automations-trigger');
+    const autoMenu    = document.getElementById('automations-submenu');
+
+    autoTrigger.addEventListener('click', function () {
+      const open = this.classList.toggle('open');
+      autoMenu.classList.toggle('open', open);
+      this.setAttribute('aria-expanded', String(open));
+    });
+
+
+    // ── Theme ─────────────────────────────────────────────────────────────
+    function setTheme(theme) {
+      if (theme === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+      }
+      requestAnimationFrame(applySquircles);
+    }
+
+    // Seed from OS preference
+    if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      setTheme('dark');
+      document.querySelectorAll('[data-appearance]').forEach(b => {
+        b.classList.toggle('active', b.dataset.appearance === 'dark');
+      });
+    }
+
+    // ── Account Modal ─────────────────────────────────────────────────────
+    const accountModal = document.getElementById('account-modal');
+    const accountBtn   = document.getElementById('account-btn');
+
+    accountBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      const isOpen = accountModal.classList.toggle('open');
+      this.classList.toggle('active', isOpen);
+    });
+
+    document.addEventListener('click', function (e) {
+      if (accountModal.classList.contains('open') && !accountModal.contains(e.target)) {
+        accountModal.classList.remove('open');
+        accountBtn.classList.remove('active');
+      }
+    });
+
+    // Model toggle
+    document.querySelectorAll('[data-model]').forEach(btn => {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('[data-model]').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+      });
+    });
+
+    // Appearance toggle
+    document.querySelectorAll('[data-appearance]').forEach(btn => {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('[data-appearance]').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        setTheme(this.dataset.appearance === 'dark' ? 'dark' : 'light');
+      });
+    });
+
+    // ── Deep Research toggle ──────────────────────────────────────────────
+    const drSwitch = document.getElementById('dr-switch');
+    if (drSwitch) {
+      function toggleDR() {
+        const on = drSwitch.classList.toggle('on');
+        drSwitch.setAttribute('aria-checked', String(on));
+      }
+      drSwitch.addEventListener('click', toggleDR);
+      drSwitch.addEventListener('keydown', e => {
+        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleDR(); }
+      });
+    }
+
+    // ── Suggestion cards → populate textarea ─────────────────────────────
+    document.querySelectorAll('.suggestion-card').forEach(card => {
+      card.addEventListener('click', function () {
+        const textarea = document.querySelector('.welcome-textarea');
+        if (textarea) {
+          textarea.value = this.querySelector('.card-text').textContent.trim();
+          textarea.focus();
+        }
+      });
+    });
+
+    // ── Ripple ────────────────────────────────────────────────────────────
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      btn.addEventListener('pointerdown', function (e) {
+        const rect = this.getBoundingClientRect();
+        const r = document.createElement('span');
+        r.className = 'ripple';
+        r.style.left = (e.clientX - rect.left - 2) + 'px';
+        r.style.top  = (e.clientY - rect.top  - 2) + 'px';
+        this.appendChild(r);
+        r.addEventListener('animationend', () => r.remove());
+      });
+    });
+  </script>
+</body>
+</html>
